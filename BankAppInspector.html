@@ -189,6 +189,68 @@
       border: 1px solid #334155 !important;
     }
 
+    html.light #detailModalOpLogSection {
+      background-color: #f8fafc !important;
+      border-color: #cbd5e1 !important;
+      color: #0f172a !important;
+    }
+
+    html.light #detailModalOpLogSection .op-log-header {
+      background-color: #ffffff !important;
+      border-color: #e2e8f0 !important;
+    }
+
+    html.light #detailModalOpLogSection .op-log-table-wrap {
+      background-color: #ffffff !important;
+      border-color: #e2e8f0 !important;
+    }
+
+    html.light #detailModalOpLogSection .op-log-detail-box {
+      background-color: #ffffff !important;
+      border-color: #cbd5e1 !important;
+      color: #1e293b !important;
+    }
+
+    html.light #detailModalOpLogSection .op-log-row-selected {
+      background-color: #e6f4f1 !important;
+    }
+
+    .op-log-sev-info {
+      background-color: rgba(16, 185, 129, 0.15);
+      color: #34d399;
+      border: 1px solid rgba(16, 185, 129, 0.35);
+    }
+
+    .op-log-sev-warning {
+      background-color: rgba(245, 158, 11, 0.15);
+      color: #fbbf24;
+      border: 1px solid rgba(245, 158, 11, 0.4);
+    }
+
+    .op-log-sev-error {
+      background-color: rgba(239, 68, 68, 0.15);
+      color: #f87171;
+      border: 1px solid rgba(239, 68, 68, 0.45);
+    }
+
+    html.light .op-log-sev-info {
+      background-color: #dcfce7 !important;
+      color: #15803d !important;
+      border: 1px solid #86efac !important;
+    }
+
+    html.light .op-log-sev-warning {
+      background-color: #fef3c7 !important;
+      color: #b45309 !important;
+      border: 1px solid #fcd34d !important;
+    }
+
+    html.light .op-log-sev-error {
+      background-color: #fee2e2 !important;
+      color: #b91c1c !important;
+      border: 1px solid #fca5a5 !important;
+    }
+
     html.light #detailModalSummary {
       background-color: #f1f5f9 !important;
       border-color: #e2e8f0 !important;
@@ -1388,8 +1450,8 @@
   <!-- Detail Modal for Viewing Formatted JSON & Files -->
   <div id="detailModal"
     class="fixed inset-0 bg-black/75 backdrop-blur-md z-50 hidden flex items-center justify-center p-4">
-    <div
-      class="glass-panel rounded-2xl p-6 w-[92vw] max-w-6xl shadow-2xl border border-gray-700 flex flex-col max-h-[90vh] space-y-3">
+    <div id="detailModalDialog"
+      class="glass-panel rounded-2xl p-6 w-[95vw] max-w-[1440px] shadow-2xl border border-gray-700 flex flex-col max-h-[92vh] space-y-3">
 
       <!-- Modal Header -->
       <div class="flex items-center justify-between pb-1 flex-wrap gap-2">
@@ -1419,11 +1481,73 @@
         </div>
       </div>
 
-      <!-- Modal Body (Pretty Formatted JSON) -->
-      <div class="flex-1 overflow-y-auto pr-1">
+      <!-- Modal Body (Pretty Formatted JSON + optional Operating Logs Grid) -->
+      <div class="flex-1 overflow-y-auto pr-1 space-y-4">
         <div id="detailModalContent"
           class="bg-gray-950 p-4 rounded-xl text-xs font-mono overflow-x-auto border border-gray-800/80 leading-relaxed text-gray-200">
           Načítání...
+        </div>
+
+        <!-- Operating Logs Section (auto-shown when response contains OperationId) -->
+        <div id="detailModalOpLogSection" class="hidden rounded-xl border border-gray-700/80 bg-gray-900/60 overflow-hidden shadow-lg">
+          <div class="op-log-header px-4 py-3 border-b border-gray-800 flex flex-wrap items-center justify-between gap-3 bg-gray-900/90">
+            <div class="flex items-center flex-wrap gap-2">
+              <i class="fa-solid fa-list-ul text-teal-400"></i>
+              <span class="font-bold text-xs uppercase tracking-wider text-gray-200">Sled událostí pro OperationId:</span>
+              <button type="button" id="opLogIdBadge" onclick="copyCurrentOpLogId()" title="Kliknutím zkopírujete OperationId"
+                class="px-2.5 py-0.5 rounded-md bg-teal-950/70 hover:bg-teal-900/80 text-teal-300 border border-teal-700/60 font-mono text-xs font-semibold flex items-center gap-1.5 transition">
+                <span id="opLogIdText">-</span>
+                <i class="fa-regular fa-copy text-[10px] opacity-75"></i>
+              </button>
+              <span id="opLogCountBadge" class="px-2 py-0.5 rounded-full bg-emerald-950/80 text-emerald-400 border border-emerald-700/60 text-[11px] font-semibold">0 událostí</span>
+            </div>
+
+            <div class="flex items-center flex-wrap gap-2">
+              <div class="relative flex items-center">
+                <i class="fa-solid fa-magnifying-glass absolute left-2.5 text-gray-400 text-[11px]"></i>
+                <input type="text" id="opLogSearchInput" oninput="applyOpLogFilters()" placeholder="Hledat ve zprávě, aktivitě..."
+                  class="pl-7 pr-2.5 py-1 bg-gray-950 border border-gray-700 rounded-lg text-xs text-gray-200 focus:outline-none focus:border-teal-500 w-52">
+              </div>
+              <select id="opLogSeverityFilter" onchange="applyOpLogFilters()"
+                class="px-2.5 py-1 bg-gray-950 border border-gray-700 rounded-lg text-xs text-gray-200 focus:outline-none focus:border-teal-500">
+                <option value="ALL">Všechny závažnosti</option>
+                <option value="Info">Info</option>
+                <option value="Warning">Warning</option>
+                <option value="Error">Error</option>
+              </select>
+              <label class="flex items-center gap-1.5 text-xs text-gray-300 cursor-pointer select-none px-2 py-1 rounded-lg border border-gray-700/70 bg-gray-950/60" title="Zahrnout systémové události (IncludeSystemLevel=true)">
+                <input type="checkbox" id="opLogIncludeSystem" checked onchange="reloadCurrentOperationLogs()" class="rounded border-gray-600 text-teal-500 focus:ring-0 cursor-pointer">
+                <span>Systémové</span>
+              </label>
+              <button type="button" onclick="reloadCurrentOperationLogs()" title="Znovu načíst operační log"
+                class="px-2.5 py-1 bg-gray-800 hover:bg-gray-700 text-teal-400 rounded-lg border border-gray-700 text-xs flex items-center gap-1 transition">
+                <i id="opLogRefreshIcon" class="fa-solid fa-arrows-rotate"></i>
+              </button>
+            </div>
+          </div>
+
+          <div class="op-log-table-wrap overflow-x-auto max-h-[42vh] overflow-y-auto scrollbar-thin">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-gray-900/95 text-gray-400 uppercase text-[11px] sticky top-0 z-10">
+                <tr>
+                  <th class="p-2.5 whitespace-nowrap">Závažnost</th>
+                  <th class="p-2.5 whitespace-nowrap">Čas (createdOn)</th>
+                  <th class="p-2.5 whitespace-nowrap">Fáze (operationType)</th>
+                  <th class="p-2.5 whitespace-nowrap">Aktivita (activityType)</th>
+                  <th class="p-2.5 min-w-[260px]">Zpráva (message)</th>
+                  <th class="p-2.5 min-w-[160px]">Detaily (details)</th>
+                  <th class="p-2.5 whitespace-nowrap">Zdroj</th>
+                  <th class="p-2.5 whitespace-nowrap">Source Id</th>
+                </tr>
+              </thead>
+              <tbody id="opLogTableBody" class="divide-y divide-gray-800/60 text-gray-300">
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Selected Event Detail Drawer -->
+          <div id="opLogSelectedDetail" class="hidden op-log-detail-box border-t border-gray-800 p-3.5 bg-gray-950/70 text-xs space-y-2">
+          </div>
         </div>
       </div>
 
@@ -3661,6 +3785,7 @@
 
     function closeDetailModal() {
       document.getElementById('detailModal').classList.add('hidden');
+      hideOperatingLogsSection();
     }
 
     // Keydown listener for Escape and Arrow navigation in modal
@@ -3693,6 +3818,8 @@
           e.preventDefault();
         }
       } else if (isDetailOpen) {
+        const activeTag = document.activeElement ? document.activeElement.tagName : '';
+        if (activeTag === 'INPUT' || activeTag === 'TEXTAREA' || activeTag === 'SELECT') return;
         if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
           navigateModalItem(-1);
           e.preventDefault();
@@ -3919,6 +4046,378 @@
       contentEl.innerHTML = bannerHtml + formatJsonToSyntaxHtml(jsonContent);
 
       document.getElementById('detailModal').classList.remove('hidden');
+
+      // Check if content contains an OperationId (e.g. "Data with operatioid '...' was successfully sent." or JSON operationId)
+      const detectedOpId = extractOperationIdFromContent(jsonContent);
+      if (detectedOpId && config.tenantId) {
+        loadOperatingLogsForModal(detectedOpId);
+      } else {
+        hideOperatingLogsSection();
+      }
+    }
+
+    // ==========================================
+    // OPERATING LOGS IN DETAIL MODAL
+    // ==========================================
+    let currentOpLogId = null;
+    let currentOpLogRawItems = [];
+    let currentOpLogFilteredItems = [];
+    let currentOpLogSelectedIdx = -1;
+    let currentOpLogReqSeq = 0;
+
+    function extractOperationIdFromContent(content) {
+      if (!content) return null;
+
+      const uuidRegex = /operatio[n]?[_\s-]?id\s*[:=]?\s*['"`]?([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})['"`]?/i;
+
+      if (typeof content === 'string') {
+        const m = content.match(uuidRegex);
+        return m ? m[1] : null;
+      }
+
+      if (typeof content === 'object') {
+        // Direct property check
+        const direct = content.operationId || content.OperationId || content.operatioId || content.operatioid;
+        if (direct && typeof direct === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(direct.trim())) {
+          return direct.trim();
+        }
+        // Raw string wrapper from fetchApi (non-JSON plain text response)
+        if (typeof content._rawContent === 'string') {
+          const mRaw = content._rawContent.match(uuidRegex);
+          if (mRaw) return mRaw[1];
+        }
+        // Fallback: search serialized object
+        try {
+          const serialized = JSON.stringify(content);
+          const mObj = serialized.match(uuidRegex);
+          if (mObj) return mObj[1];
+        } catch (e) {}
+      }
+
+      return null;
+    }
+
+    function hideOperatingLogsSection() {
+      currentOpLogReqSeq++;
+      currentOpLogId = null;
+      currentOpLogRawItems = [];
+      currentOpLogFilteredItems = [];
+      currentOpLogSelectedIdx = -1;
+      const sec = document.getElementById('detailModalOpLogSection');
+      if (sec) sec.classList.add('hidden');
+      const detailBox = document.getElementById('opLogSelectedDetail');
+      if (detailBox) detailBox.classList.add('hidden');
+    }
+
+    function copyCurrentOpLogId() {
+      if (currentOpLogId) {
+        copyToClipboard(currentOpLogId, `OperationId zkopírováno: ${currentOpLogId}`);
+      }
+    }
+
+    async function reloadCurrentOperationLogs() {
+      if (currentOpLogId) {
+        await loadOperatingLogsForModal(currentOpLogId);
+      }
+    }
+
+    async function loadOperatingLogsForModal(operationId) {
+      const sec = document.getElementById('detailModalOpLogSection');
+      const tbody = document.getElementById('opLogTableBody');
+      const idText = document.getElementById('opLogIdText');
+      const cntBadge = document.getElementById('opLogCountBadge');
+      const refreshIcon = document.getElementById('opLogRefreshIcon');
+      const detailBox = document.getElementById('opLogSelectedDetail');
+      const searchInp = document.getElementById('opLogSearchInput');
+      const sevSel = document.getElementById('opLogSeverityFilter');
+      const includeSysChk = document.getElementById('opLogIncludeSystem');
+
+      if (!sec || !tbody) return;
+
+      const reqSeq = ++currentOpLogReqSeq;
+      currentOpLogId = operationId;
+      currentOpLogRawItems = [];
+      currentOpLogFilteredItems = [];
+      currentOpLogSelectedIdx = -1;
+
+      if (idText) idText.textContent = operationId;
+      if (cntBadge) cntBadge.textContent = 'Načítám...';
+      if (detailBox) detailBox.classList.add('hidden');
+      if (searchInp) searchInp.value = '';
+      if (sevSel) sevSel.value = 'ALL';
+      sec.classList.remove('hidden');
+
+      if (refreshIcon) refreshIcon.classList.add('fa-spin');
+      tbody.innerHTML = `
+        <tr>
+          <td colspan="8" class="p-6 text-center text-teal-400">
+            <i class="fa-solid fa-circle-notch fa-spin mr-2"></i>
+            Načítám operační log pro OperationId <span class="font-mono font-semibold">${escapeHtml(operationId)}</span>...
+          </td>
+        </tr>
+      `;
+
+      const includeSystem = includeSysChk ? includeSysChk.checked : true;
+      const endpoint = `/api/v1/Maintenance/OperatingLogs/${config.tenantId}?OperationId=${encodeURIComponent(operationId)}&IncludeSystemLevel=${includeSystem}&Limit=500&Offset=0`;
+
+      try {
+        const res = await fetchApi(endpoint, 'GET', null, true);
+        if (reqSeq !== currentOpLogReqSeq) return; // Stale request from previous modal item
+
+        let items = [];
+        if (Array.isArray(res)) {
+          items = res;
+        } else if (res && Array.isArray(res.items)) {
+          items = res.items;
+        } else if (res && Array.isArray(res.data)) {
+          items = res.data;
+        }
+
+        // Sort ascending by createdOn / utcTimestamp (oldest first)
+        items.sort((a, b) => {
+          const tA = new Date(a.createdOn || a.utcTimestamp || 0).getTime();
+          const tB = new Date(b.createdOn || b.utcTimestamp || 0).getTime();
+          return tA - tB;
+        });
+
+        currentOpLogRawItems = items;
+        applyOpLogFilters();
+      } catch (err) {
+        if (reqSeq !== currentOpLogReqSeq) return;
+        logConsole(`Načítání operačního logu pro ${operationId} selhalo:`, err.message);
+        if (cntBadge) cntBadge.textContent = 'Chyba';
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="8" class="p-5 text-center text-amber-400">
+              <i class="fa-solid fa-triangle-exclamation mr-2"></i>
+              Operační log se nepodařilo načíst (${escapeHtml(err.message)}).
+            </td>
+          </tr>
+        `;
+      } finally {
+        if (reqSeq === currentOpLogReqSeq && refreshIcon) {
+          refreshIcon.classList.remove('fa-spin');
+        }
+      }
+    }
+
+    function applyOpLogFilters() {
+      const q = (document.getElementById('opLogSearchInput')?.value || '').trim().toLowerCase();
+      const sev = document.getElementById('opLogSeverityFilter')?.value || 'ALL';
+
+      let filtered = currentOpLogRawItems || [];
+      if (sev !== 'ALL') {
+        filtered = filtered.filter(item => String(item.severity || '').toLowerCase() === sev.toLowerCase());
+      }
+      if (q) {
+        filtered = filtered.filter(item => {
+          const hay = [
+            item.severity,
+            item.operationType,
+            item.activityType,
+            item.message,
+            Array.isArray(item.details) ? item.details.join(' ') : item.details,
+            item.source,
+            item.sourceId,
+            item.category
+          ].filter(Boolean).join(' ').toLowerCase();
+          return hay.includes(q);
+        });
+      }
+
+      currentOpLogFilteredItems = filtered;
+      currentOpLogSelectedIdx = -1;
+      const detailBox = document.getElementById('opLogSelectedDetail');
+      if (detailBox) detailBox.classList.add('hidden');
+      renderOpLogTable(filtered);
+    }
+
+    function formatOpLogDate(dStr) {
+      if (!dStr) return '-';
+      const d = new Date(dStr);
+      if (isNaN(d.getTime())) return String(dStr);
+      return d.toLocaleString('cs-CZ', {
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit'
+      });
+    }
+
+    function renderOpLogSeverityBadge(severity) {
+      const s = String(severity || 'Info');
+      const lower = s.toLowerCase();
+      if (lower.includes('err') || lower.includes('crit') || lower.includes('fat')) {
+        return `<span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-semibold op-log-sev-error"><span class="w-1.5 h-1.5 rounded-full bg-red-500"></span>${escapeHtml(s)}</span>`;
+      }
+      if (lower.includes('warn')) {
+        return `<span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-semibold op-log-sev-warning"><span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>${escapeHtml(s)}</span>`;
+      }
+      return `<span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-semibold op-log-sev-info"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>${escapeHtml(s)}</span>`;
+    }
+
+    function toggleOpLogMessageExpand(event, elId) {
+      if (event) event.stopPropagation();
+      const shortEl = document.getElementById(`${elId}-short`);
+      const fullEl = document.getElementById(`${elId}-full`);
+      const btnEl = document.getElementById(`${elId}-btn`);
+      if (!shortEl || !fullEl || !btnEl) return;
+
+      const isExpanded = !fullEl.classList.contains('hidden');
+      if (isExpanded) {
+        fullEl.classList.add('hidden');
+        shortEl.classList.remove('hidden');
+        btnEl.innerHTML = `<i class="fa-solid fa-chevron-down text-[9px]"></i> Zobrazit celou zprávu`;
+      } else {
+        shortEl.classList.add('hidden');
+        fullEl.classList.remove('hidden');
+        btnEl.innerHTML = `<i class="fa-solid fa-chevron-up text-[9px]"></i> Skrýt`;
+      }
+    }
+
+    function selectOpLogRow(index) {
+      const item = currentOpLogFilteredItems[index];
+      const detailBox = document.getElementById('opLogSelectedDetail');
+      if (!item || !detailBox) return;
+
+      if (currentOpLogSelectedIdx === index && !detailBox.classList.contains('hidden')) {
+        currentOpLogSelectedIdx = -1;
+        detailBox.classList.add('hidden');
+        document.querySelectorAll('#opLogTableBody tr').forEach(r => r.classList.remove('op-log-row-selected', 'bg-teal-950/40'));
+        return;
+      }
+
+      currentOpLogSelectedIdx = index;
+      document.querySelectorAll('#opLogTableBody tr').forEach((r, idx) => {
+        if (idx === index) {
+          r.classList.add('op-log-row-selected', 'bg-teal-950/40');
+        } else {
+          r.classList.remove('op-log-row-selected', 'bg-teal-950/40');
+        }
+      });
+
+      const detailsArr = Array.isArray(item.details) ? item.details.filter(Boolean) : (item.details ? [String(item.details)] : []);
+      const customFieldsArr = Array.isArray(item.customFields) ? item.customFields : [];
+
+      detailBox.innerHTML = `
+        <div class="flex items-center justify-between flex-wrap gap-2 pb-2 border-b border-gray-800/80">
+          <div class="font-bold text-teal-400 flex items-center gap-2">
+            <i class="fa-solid fa-magnifying-glass"></i>
+            <span>DETAIL VYBRANÉ UDÁLOSTI</span>
+            <span class="font-mono text-[11px] font-normal px-2 py-0.5 rounded bg-gray-800/80 text-gray-300">ID: ${escapeHtml(item.id || '-')}</span>
+          </div>
+          <button type="button" onclick="selectOpLogRow(${index})" class="text-gray-400 hover:text-gray-200 text-xs px-2 py-0.5 rounded">
+            <i class="fa-solid fa-xmark"></i> Zavřít detail
+          </button>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-1">
+          <div><div class="text-[10px] uppercase text-gray-500">Aktivita</div><div class="font-mono font-semibold text-teal-400">${escapeHtml(item.activityType || '-')}</div></div>
+          <div><div class="text-[10px] uppercase text-gray-500">Typ operace</div><div class="font-semibold">${escapeHtml(item.operationType || '-')}</div></div>
+          <div><div class="text-[10px] uppercase text-gray-500">Čas vzniku (UTC / Lokální)</div><div class="font-mono">${escapeHtml(formatOpLogDate(item.createdOn || item.utcTimestamp))}</div></div>
+          <div><div class="text-[10px] uppercase text-gray-500">Scope ID</div><div class="font-mono break-all">${escapeHtml(item.scopeId || '-')}</div></div>
+          <div><div class="text-[10px] uppercase text-gray-500">Zdroj (Source)</div><div class="font-mono break-all">${escapeHtml(item.source || '-')}</div></div>
+          <div><div class="text-[10px] uppercase text-gray-500">Source ID</div><div class="font-mono break-all">${escapeHtml(item.sourceId || '-')}</div></div>
+          <div><div class="text-[10px] uppercase text-gray-500">Agent ID</div><div class="font-mono break-all">${escapeHtml(item.agentId || '-')}</div></div>
+          <div><div class="text-[10px] uppercase text-gray-500">Kategorie / Systémový</div><div class="font-mono">${escapeHtml(item.category || '-')} ${item.systemLevel ? '(System)' : ''}</div></div>
+        </div>
+        ${item.message ? `
+          <div class="pt-1">
+            <div class="text-[10px] uppercase text-gray-500 mb-1">Celá zpráva (Message)</div>
+            <pre class="p-2.5 rounded-lg bg-gray-900/80 border border-gray-800 font-mono text-[11px] whitespace-pre-wrap break-words text-gray-200">${escapeHtml(item.message)}</pre>
+          </div>
+        ` : ''}
+        ${detailsArr.length > 0 ? `
+          <div class="pt-1">
+            <div class="text-[10px] uppercase text-gray-500 mb-1">Detaily (${detailsArr.length})</div>
+            <pre class="p-2.5 rounded-lg bg-gray-900/80 border border-gray-800 font-mono text-[11px] whitespace-pre-wrap break-words text-amber-300">${escapeHtml(detailsArr.join('\n'))}</pre>
+          </div>
+        ` : ''}
+        ${customFieldsArr.length > 0 ? `
+          <div class="pt-1">
+            <div class="text-[10px] uppercase text-gray-500 mb-1">Custom Fields</div>
+            <pre class="p-2.5 rounded-lg bg-gray-900/80 border border-gray-800 font-mono text-[11px] whitespace-pre-wrap break-words text-sky-300">${escapeHtml(JSON.stringify(customFieldsArr, null, 2))}</pre>
+          </div>
+        ` : ''}
+      `;
+      detailBox.classList.remove('hidden');
+    }
+
+    function renderOpLogTable(items) {
+      const tbody = document.getElementById('opLogTableBody');
+      const cntBadge = document.getElementById('opLogCountBadge');
+      if (!tbody) return;
+
+      const totalCount = currentOpLogRawItems.length;
+      const shownCount = items.length;
+      if (cntBadge) {
+        const suffix = shownCount === 1 ? 'událost' : (shownCount >= 2 && shownCount <= 4 ? 'události' : 'událostí');
+        cntBadge.textContent = shownCount === totalCount
+          ? `${shownCount} ${suffix}`
+          : `${shownCount} / ${totalCount} událostí`;
+      }
+
+      if (!items || items.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="8" class="p-6 text-center text-gray-500">
+              ${totalCount === 0
+                ? 'Pro toto OperationId nebyly v operačním logu nalezeny žádné záznamy.'
+                : 'Žádná událost neodpovídá zadanému filtru.'}
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      tbody.innerHTML = items.map((item, idx) => {
+        const timeStr = formatOpLogDate(item.createdOn || item.utcTimestamp);
+        const rawTime = item.createdOn || item.utcTimestamp || '';
+        const msg = item.message ? String(item.message) : '';
+        const msgId = `opLogMsg-${idx}`;
+        let msgHtml = '<span class="text-gray-500">-</span>';
+        if (msg) {
+          if (msg.length > 90 || msg.includes('\n')) {
+            const preview = msg.slice(0, 90) + '…';
+            msgHtml = `
+              <div id="${msgId}-short" class="font-mono text-[11px] leading-snug break-words">${escapeHtml(preview)}</div>
+              <div id="${msgId}-full" class="hidden font-mono text-[11px] leading-snug whitespace-pre-wrap break-words">${escapeHtml(msg)}</div>
+              <button type="button" id="${msgId}-btn" onclick="toggleOpLogMessageExpand(event, '${msgId}')"
+                class="mt-1 text-[11px] text-teal-400 hover:text-teal-300 font-medium inline-flex items-center gap-1">
+                <i class="fa-solid fa-chevron-down text-[9px]"></i> Zobrazit celou zprávu
+              </button>
+            `;
+          } else {
+            msgHtml = `<div class="font-mono text-[11px] leading-snug break-words">${escapeHtml(msg)}</div>`;
+          }
+        }
+
+        const detailsArr = Array.isArray(item.details) ? item.details.filter(Boolean) : (item.details ? [String(item.details)] : []);
+        const detailsStr = detailsArr.join(' | ');
+        const detailsHtml = detailsStr
+          ? `<div class="font-mono text-[11px] text-amber-400/90 truncate max-w-[240px]" title="${escapeHtml(detailsStr)}">${escapeHtml(detailsStr)}</div>`
+          : '<span class="text-gray-500">-</span>';
+
+        const sourceId = item.sourceId || '';
+        const shortSourceId = sourceId.length > 12 ? `${sourceId.slice(0, 8)}…` : sourceId;
+        const sourceIdHtml = sourceId
+          ? `<button type="button" onclick="event.stopPropagation(); copyToClipboard('${escapeHtml(sourceId)}', 'SourceId zkopírováno')" title="Kopírovat SourceId: ${escapeHtml(sourceId)}" class="font-mono text-[11px] text-gray-400 hover:text-teal-400 transition">${escapeHtml(shortSourceId)}</button>`
+          : '<span class="text-gray-500">-</span>';
+
+        return `
+          <tr onclick="selectOpLogRow(${idx})" class="hover:bg-gray-800/40 transition cursor-pointer">
+            <td class="p-2.5 whitespace-nowrap">${renderOpLogSeverityBadge(item.severity)}</td>
+            <td class="p-2.5 font-mono text-[11px] text-gray-400 whitespace-nowrap" title="${escapeHtml(rawTime)}">${escapeHtml(timeStr)}</td>
+            <td class="p-2.5 font-semibold whitespace-nowrap">${escapeHtml(item.operationType || '-')}</td>
+            <td class="p-2.5 font-mono text-[11px] font-semibold text-teal-400 whitespace-nowrap">${escapeHtml(item.activityType || '-')}</td>
+            <td class="p-2.5 max-w-[380px]">${msgHtml}</td>
+            <td class="p-2.5 max-w-[240px]">${detailsHtml}</td>
+            <td class="p-2.5 font-mono text-[11px] whitespace-nowrap">${escapeHtml(item.source || '-')}</td>
+            <td class="p-2.5 whitespace-nowrap">${sourceIdHtml}</td>
+          </tr>
+        `;
+      }).join('');
     }
 
     function copyModalContent() {
